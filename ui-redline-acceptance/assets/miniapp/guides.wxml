@@ -1,0 +1,35 @@
+<template name="uiRedline">
+  <view wx:if="{{enabled}}" class="ui-redline" aria-hidden="true">
+    <view class="ui-redline__center" />
+    <view wx:for="{{x}}" wx:key="*this" class="ui-redline__x" style="left:{{item}}px" />
+    <view wx:for="{{y}}" wx:key="*this" class="ui-redline__y" style="top:{{item - (scrollTop || 0)}}px" />
+    <block wx:if="{{structureLines}}">
+    <view class="ui-structure-layer">
+      <view wx:for="{{structureLines}}" wx:key="id"
+        data-review-id="{{item.id}}" data-axis="{{item.axis}}" data-kind="{{item.kind}}"
+        class="ui-structure ui-structure--{{item.axis}} ui-structure--{{item.kind}}"
+        style="left:{{item.x}}px;top:{{item.y - (scrollTop || 0)}}px;width:{{item.axis === 'x' ? item.length : 1}}px;height:{{item.axis === 'y' ? item.length : 1}}px" />
+    </view>
+      <view wx:for="{{compactScales}}" wx:key="id"
+        class="ui-scale ui-scale--{{item.axis}} {{item.failed ? 'ui-scale--failed' : ''}}"
+        data-review-id="{{item.id}}" data-axis="{{item.axis}}"
+        style="left:{{item.x}}px;top:{{item.y - (scrollTop || 0)}}px;width:{{item.axis === 'x' ? item.length : 1}}px;height:{{item.axis === 'y' ? item.length : 1}}px">
+        <view data-review-id="{{item.id}}" class="ui-scale__first" />
+        <view data-review-id="{{item.id}}" class="ui-scale__last" />
+        <view wx:if="{{!hideRatios && item.leaderLength}}" class="ui-scale__leader"
+          style="left:{{item.leaderLeft}}px;top:{{item.leaderTop}}px;width:{{item.leaderLength}}px;transform:rotate({{item.leaderAngle}}deg)" />
+        <text wx:if="{{!hideRatios && item.labelWidth && item.label !== '1×'}}" data-review-id="{{item.id}}" data-label="{{item.label}}"
+          class="ui-scale__value ui-scale__value--placed"
+          style="left:{{item.labelLeft}}px;top:{{item.labelTop}}px;width:{{item.labelWidth}}px">{{item.label}}</text>
+        <text wx:elif="{{!hideRatios && !item.hideValue && item.label !== '1×'}}" data-review-id="{{item.id}}" data-label="{{item.label}}" class="ui-scale__value">{{item.label}}</text>
+      </view>
+    </block>
+    <block wx:else>
+    <view wx:for="{{marks}}" wx:key="id" data-review-id="{{item.coverageId}}" id="gap-{{item.id}}" class="ui-redline__gap {{item.failed ? 'ui-redline__gap--failed' : ''}}" style="top:{{item.y - (scrollTop || 0)}}px">{{item.label === '1×' ? '' : item.label}}{{item.failed ? '!' : ''}}</view>
+    <view wx:for="{{rulers}}" wx:key="id" id="ruler-{{item.id}}" class="ui-redline__ruler" style="top:{{item.y - (scrollTop || 0)}}px;height:{{item.height}}px;background-size:6px {{item.step}}px">{{item.label === '1×' ? '' : item.label}}{{item.failed ? '!' : ''}}</view>
+    <view wx:for="{{edges}}" wx:key="id" id="edge-{{item.id}}" class="ui-redline__edge" style="left:{{item.x}}px;width:{{item.width}}px"><text class="ui-redline__edge-label">{{item.label === '1×' ? '' : item.label}}{{item.failed ? '!' : ''}}</text></view>
+    <view wx:for="{{padding}}" wx:key="id" id="pad-{{item.id}}" class="ui-redline__pad" style="top:{{item.y - (scrollTop || 0)}}px;height:{{item.height}}px">{{item.label === '1×' ? '' : item.label}}{{item.failed ? '!' : ''}}</view>
+    </block>
+  </view>
+  <button wx:if="{{enabled && ratioControl}}" class="review-ratio-toggle" size="mini" bindtap="toggleReviewRatios">{{hideRatios?'显示倍率':'隐藏倍率'}}</button>
+</template>

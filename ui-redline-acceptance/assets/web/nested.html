@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>收货复核 · 多层布局验收</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f4ef;color:#21392e;font:14px/20px system-ui,sans-serif}
+main{padding:24px 32px 32px}h1,h2,p{margin:0}h1{font:650 26px/32px system-ui}h2{font:650 18px/24px system-ui}
+header{display:flex;justify-content:space-between;align-items:end;margin-bottom:24px}
+time,.muted{color:#51645b}section,aside{min-width:0}.layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(210px,1fr);gap:16px}
+.card{padding:16px;background:white;border-radius:10px}.card+.card{margin-top:16px}.head{margin-bottom:16px}
+.rows{display:grid;gap:8px}.row{display:grid;grid-template-columns:32px minmax(0,1fr) 72px;align-items:start;gap:8px;background:#f2f6f2;border-radius:5px;padding:8px}
+.icon{display:grid;place-items:center;height:32px;background:#dde8dd;border-radius:4px}.copy,.detail{display:grid;gap:4px}
+.qty{text-align:right;font-variant-numeric:tabular-nums}.summary{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #e4eae5}.info{margin-top:16px}
+[data-bad] .row{column-gap:16px}
+@media(max-width:600px){main{padding:16px}.layout{grid-template-columns:1fr}header{align-items:start;flex-direction:column;gap:8px}}
+[data-review-layer]{position:absolute;top:0;left:0;pointer-events:none;z-index:20}
+.dimension-sheet{position:absolute;left:0;top:0;display:block;overflow:hidden;fill:none}
+.edge-page,.edge-card{stroke:#177b59;stroke-width:1}.edge-card-content{stroke:#468c77;stroke-width:.85;stroke-dasharray:3 2}
+.edge-row{stroke:#527e9e;stroke-width:.9}.edge-row-content{stroke:#537e9d;stroke-width:.75;stroke-dasharray:2 2}
+.edge-column{stroke:#8d684e;stroke-width:.85}
+#ratio-control{position:fixed;right:4px;top:2px;z-index:100000;padding:2px 7px;border:1px solid #aab7ae;border-radius:8px;color:#39413c;background:#fff;font:500 11px/16px system-ui;cursor:pointer}
+</style>
+<main><header><h1>收货复核</h1><time>12 月 2 日 · 上午</time></header>
+<div class="layout"><section><article class="card" data-card="pending"><h2 class="head">待核对批次</h2><div class="rows" id="pending"></div></article>
+<article class="card" data-card="finished"><h2 class="head">已完成批次</h2><div class="rows" id="done"></div></article></section>
+<aside><article class="card" data-card="summary"><h2>本次汇总</h2><div class="info"><div class="summary">待核对<strong>3 批</strong></div><div class="summary">已完成<strong>2 批</strong></div></div></article>
+<article class="card" data-card="handover"><h2>交接记录</h2><p class="info muted">到货按批次验收。复核时请在对应批次确认数量与存放位置。</p></article></aside></div></main>
+
+<script src="./ruler-lanes.js"></script>
+<script src="./reading-flow.js"></script>
+<script src="./coverage.js"></script>
+<script type="module">
+import { showGuides } from './runtime.mjs';
+import { paintDimensions, paintStructure, readEndpoints, readRatios } from './dimensions.mjs';
+const config={spacingUnit:8};
+const normal=new URLSearchParams(location.search).get('preview')==='normal';
+let ratiosVisible=true;
+if(!normal){
+ const button=document.createElement('button');
+ button.type='button';button.id='ratio-control';button.textContent='隐藏倍率';
+ button.setAttribute('aria-pressed','true');button.setAttribute('aria-label','显示倍率');
+ button.onclick=()=>{ratiosVisible=!ratiosVisible;button.textContent=ratiosVisible?'隐藏倍率':'显示倍率';button.setAttribute('aria-pressed',String(ratiosVisible));render()};
+ document.body.append(button);
+}
+
+const rows=[['veg','青菜','筐装 · 蔬菜库','48 kg'],['egg','鲜鸡蛋','易碎品 · 分两次到货，核对破损情况后交接','12 箱'],['rice','东北大米','袋装 · 干货库','200 kg'],['yam','山药','筐装 · 已完成入库','24 kg'],['flour','面粉','袋装 · 已完成入库','80 kg']];
+rows.forEach(([id,title,note,count],i)=>{
+ const row=document.createElement('div');row.className='row';row.dataset.reviewId=id;
+ row.innerHTML='<span class="icon">'+(i+1)+'</span><div class="copy"><strong>'+title+'</strong><p class="muted">'+note+'</p></div><span class="qty">'+count+'</span>';
+ document.querySelector(i<3?'#pending':'#done').append(row);
+});
+function render(){
+ document.querySelector('[data-review-layer]')?.remove();
+ const layer=document.createElement('div');
+ layer.dataset.reviewLayer='';
+ layer.setAttribute('aria-hidden','true');
+ if(!normal)document.body.append(layer);
+ const width=document.documentElement.clientWidth,compact=matchMedia('(max-width:600px)').matches;
+ const gutter=compact?16:32,top=compact?16:24;
+ const box=el=>{
+   if(!el)return null;
+   const r=el.getBoundingClientRect();
+   return {x:r.x+scrollX,y:r.y+scrollY,right:r.right+scrollX,bottom:r.bottom+scrollY,w:r.width,h:r.height};
+ };
+ const bounds=selector=>box(document.querySelector(selector));
+ const main=bounds('main'),header=bounds('header'),layout=bounds('.layout'),left=bounds('section'),right=bounds('aside');
+ const plan=[],lanes=rulerLanes();
+ const lane=(group,axis,cross,ids)=>lanes.define(group,axis,cross,ids);
+ const vertical=b=>b.x+b.w*.52;
+ lane('page-stack','y',vertical(left),['page.top','page.title-layout','page.bottom',...(compact?['layout.gap']:[])]);
+ lane('page-sides','x',header.y+header.h/2,['page.left','page.right']);
+ if(!compact){
+   const leadingTitle=bounds('[data-card="pending"] h2');
+   lane('layout-columns','x',leadingTitle.y+leadingTitle.h/2,['layout.gap']);
+ }
+ function dimension(id,label,axis,first,a,last,b,want,from,to,pair){
+   if(id===window.reviewOmitRegistration)return;
+   const {cross,group}=lanes.get(id,axis);
+   const start=first?.[a],end=last?.[b];
+   const measured=[start,end,cross].every(Number.isFinite)&&first.w>0&&last.w>0&&first.h>0&&last.h>0;
+   const actual=measured?end-start:null;
+   plan.push({id,label,group,axis,start,end,cross,want,actual,ok:measured&&Math.abs(actual-want)<=0.5,measured,from,to,pair});
+ }
+ dimension('page.left','页左','x',main,'x',layout,'x',gutter,'视口左','内容左');
+ dimension('page.right','页右','x',layout,'right',main,'right',gutter,'内容右','视口右');
+ dimension('page.top','页上','y',main,'y',header,'y',top,'页顶','页标题顶');
+ dimension('page.bottom','页下','y',layout,'bottom',main,'bottom',compact?16:32,'末容器底','页底');
+ dimension('page.title-layout','标题下','y',header,'bottom',layout,'y',24,'页标题底','主体顶');
+ if(compact)dimension('layout.gap','栏间','y',left,'bottom',right,'y',16,'批次栏底','汇总栏顶');
+ else dimension('layout.gap','栏间','x',left,'right',right,'x',16,'批次栏右','汇总栏左');
+ const cards=['pending','finished','summary','handover'];
+ for(const id of cards){
+   const el=document.querySelector('[data-card="'+id+'"]');
+   const a=box(el),first=box(el?.firstElementChild),last=box(el?.lastElementChild);
+   const parent=el.closest('aside')?right:left;
+   lane(id+'-vertical','y',vertical(parent),['top','title-content','bottom'].map(k=>id+'.'+k));
+   lane(id+'-sides','x',first.y+first.h/2,[id+'.left',id+'.right']);
+   dimension(id+'.top','卡上','y',a,'y',first,'y',16,'卡顶','标题顶');
+   dimension(id+'.bottom','卡下','y',last,'bottom',a,'bottom',16,'末内容底','卡底');
+   dimension(id+'.left','卡左','x',a,'x',first,'x',16,'卡左','标题块左');
+   dimension(id+'.right','卡右','x',first,'right',a,'right',16,'标题块右','卡右');
+   dimension(id+'.title-content','标题下','y',first,'bottom',last,'y',16,'卡标题底','内容顶');
+ }
+ for(const [before,after] of [['pending','finished'],['summary','handover']]){
+   const a=bounds('[data-card="'+before+'"]'),b=bounds('[data-card="'+after+'"]');
+   lane(before+'-stack','y',vertical(b),[before+'-'+after+'.gap']);
+   dimension(before+'-'+after+'.gap','卡间','y',a,'bottom',b,'y',16,'前卡底','后卡顶',[before,after]);
+ }
+ for(const [i,[id]] of rows.entries()){
+   const el=document.querySelector('[data-review-id="'+id+'"]');
+   const r=box(el),icon=box(el?.querySelector('.icon')),copy=box(el?.querySelector('.copy')),qty=box(el?.querySelector('.qty'));
+   const name=box(el?.querySelector('strong')),note=box(el?.querySelector('p'));
+   const level=(Math.max(icon?.y,copy?.y,qty?.y)+Math.min(icon?.bottom,copy?.bottom,qty?.bottom))/2;
+   lane(id+'-columns','x',level,['row-icon','icon-copy','copy-qty','qty-end'].map(k=>id+'.'+k));
+   lane(id+'-stack','y',vertical(left),['row-top','title-note','row-bottom',...(i!==0&&i!==3?['row-gap']:[])].map(k=>id+'.'+k));
+   dimension(id+'.row-icon','图前','x',r,'x',icon,'x',8,'行左','图标左');
+   dimension(id+'.icon-copy','图文','x',icon,'right',copy,'x',8,'图标右','正文左',[id+'.icon',id+'.copy']);
+   dimension(id+'.copy-qty','文数','x',copy,'right',qty,'x',8,'正文右','数量左',[id+'.copy',id+'.qty']);
+   dimension(id+'.qty-end','行右','x',qty,'right',r,'right',8,'数量右','行右');
+   dimension(id+'.row-top','行上','y',r,'y',icon,'y',8,'行顶','图标顶');
+   const last=[icon,copy,qty].filter(Boolean).sort((a,b)=>b.bottom-a.bottom)[0];
+   dimension(id+'.row-bottom','行下','y',last,'bottom',r,'bottom',8,'末内容底','行底');
+   dimension(id+'.title-note','文间','y',name,'bottom',note,'y',4,'品名底','说明顶');
+   if(i!==0&&i!==3){
+     const prev=bounds('[data-review-id="'+rows[i-1][0]+'"]');
+     dimension(id+'.row-gap','行间','y',prev,'bottom',r,'y',8,'上一行底','本行顶');
+   }
+ }
+ // Read actual children, including ones that have no registered measurement.
+ const flows=[];
+ for(const column of document.querySelectorAll('.layout > *')){
+   flows.push({scope:column.tagName,axis:'y',items:Array.from(column.children,el=>({
+     key:el.dataset.card,top:box(el).y,bottom:box(el).bottom
+   }))});
+ }
+ for(const row of document.querySelectorAll('.rows > *')){
+   const id=row.dataset.reviewId;
+   flows.push({scope:id,axis:'x',items:Array.from(row.children,el=>({
+     key:id && el.classList[0] && id+'.'+el.classList[0],left:box(el).x,right:box(el).right
+   }))});
+ }
+ window.reviewReadingAudit=auditReadingFlows(flows,plan);
+ let anchors={aligned:[],issues:[]},structure=null;
+ if(!normal){
+   showGuides({x:[gutter,width-gutter],y:[]});
+   const valid=plan.filter(m=>m.measured);
+   const svg=paintDimensions(layer,valid,width,main.h,window.reviewOmit,config.spacingUnit,ratiosVisible);
+   anchors=readEndpoints(svg,valid);
+   const actualCross=new Map([...svg.querySelectorAll('[data-dimension]')].map(n=>{
+     const span=n.querySelector('[data-part="span"]'),point=span.getPointAtLength(0).matrixTransform(span.getScreenCTM());
+     const horizontal=span.y1.baseVal.value===span.y2.baseVal.value;
+     return [n.dataset.dimension,horizontal?point.y+scrollY:point.x+scrollX];
+   }));
+   window.reviewLaneAudit=lanes.audit(actualCross);
+   const ledger={expected:[],measured:[],painted:[]};
+   const four=['top','right','bottom','left'];
+   const union=(items)=>{
+     if(items.some(b=>!b))return null;
+     const x=Math.min(...items.map(b=>b.x)),y=Math.min(...items.map(b=>b.y));
+     const right=Math.max(...items.map(b=>b.right)),bottom=Math.max(...items.map(b=>b.bottom));
+     return {x,y,right,bottom,w:right-x,h:bottom-y};
+   };
+   paintStructure(svg,'page','page',main,four,ledger);
+   paintStructure(svg,'header','row',header,['top','bottom'],ledger);
+   paintStructure(svg,'layout','card',layout,['top','bottom'],ledger);
+   for(const id of cards){
+     const el=document.querySelector('[data-card="'+id+'"]');
+     paintStructure(svg,id+'.card','card',box(el),four,ledger);
+     paintStructure(svg,id+'.content','card-content',union([box(el?.firstElementChild),box(el?.lastElementChild)]),four,ledger);
+   }
+   for(const [id] of rows){
+     const el=document.querySelector('[data-review-id="'+id+'"]');
+     const icon=box(el?.querySelector('.icon')),copy=box(el?.querySelector('.copy')),qty=box(el?.querySelector('.qty'));
+     paintStructure(svg,id+'.row','row',box(el),four,ledger);
+     paintStructure(svg,id+'.content','row-content',union([icon,copy,qty]),['top','bottom'],ledger);
+     paintStructure(svg,id+'.icon','column',icon,['left','right'],ledger);
+     paintStructure(svg,id+'.text','column',copy,['left','right'],ledger);
+   }
+   // Place caps and numbers above the structural strokes when they share an edge.
+   for(const group of svg.querySelectorAll('[data-dimension]'))svg.append(group);
+   const ratios=readRatios(svg,valid,config.spacingUnit);
+   const needsRatio=m=>ratiosVisible&&Number(((m.measured?m.actual:m.want)/config.spacingUnit).toFixed(2))!==1;
+   window.reviewRatios=compareCoverage(plan.filter(needsRatio).map(m=>m.id),valid.filter(needsRatio).map(m=>m.id),ratios.painted);
+   structure=compareCoverage(ledger.expected,ledger.measured,ledger.painted);
+ }
+ window.reviewStructure=structure;
+ window.reviewChecks=plan;
+ window.reviewAnchors=anchors;
+ window.reviewCoverage=normal?null:compareCoverage(plan.map(m=>m.id),plan.filter(m=>m.measured).map(m=>m.id),anchors.aligned);
+}
+window.reviewRender=render;await document.fonts.ready;render();addEventListener('resize',render);
+</script></html>

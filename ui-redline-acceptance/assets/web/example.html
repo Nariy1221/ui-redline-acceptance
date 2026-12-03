@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>收货检查</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f2f5f4; color: #15362b; font: 14px/24px system-ui, sans-serif; }
+  main { max-width: 480px; margin-inline: auto; padding: 72px 16px 24px; }
+  article { padding: 16px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px #d8e4df; }
+  h1 { margin: 0 0 16px; font: 700 18px/26px system-ui, sans-serif; }
+  .row { display: flex; justify-content: space-between; }
+  .row + .row { margin-top: 8px; }
+  .value { color: #215d47; font-size: 14px; line-height: 24px; }
+  .baseline { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
+  button { display: block; width: 100%; height: 44px; margin-top: 24px; border: 0; border-radius: 8px;
+    background: #205d45; color: #fff; font: 600 14px system-ui, sans-serif; cursor: pointer; }
+  [data-fault="padding"] .inner { padding-inline: 12px; }
+  [data-fault="override"] .value { line-height: 30px; }
+  [data-fault="font"] .value { font-size: 17px; }
+  [data-fault="horizontal"] #label-b { transform: translateX(6px); }
+  [data-fault="vertical"] #value-a { transform: translateY(4px); }
+  [data-fault="whitespace"] button { margin-top: 44px; }
+</style>
+<main>
+  <article id="card">
+    <div class="inner">
+      <h1 id="heading">收货检查</h1>
+      <div class="row" id="row-a">
+        <span id="label-a">待核对<i id="baseline-label-a" class="baseline" aria-hidden="true"></i></span>
+        <span class="value" id="value-a">3 批<i id="baseline-value-a" class="baseline" aria-hidden="true"></i></span>
+      </div>
+      <div class="row" id="row-b">
+        <span id="label-b">已核对</span><span class="value" id="value-b">12 批</span>
+      </div>
+      <button id="action" type="button" aria-pressed="false">查看收货记录</button>
+    </div>
+  </article>
+</main>
+<script type="module">
+  import { showGuides, clearGuides, measure } from './runtime.mjs';
+  const plan = await (await fetch('./plan.json')).json();
+  const params = new URLSearchParams(location.search);
+  const selectors = Object.fromEntries([
+    'card', 'heading', 'row-a', 'row-b', 'label-a', 'label-b', 'value-a', 'value-b',
+    'baseline-label-a', 'baseline-value-a', 'action',
+  ].map(id => [id.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase()), '#' + id]));
+  const action = document.querySelector('#action');
+  action.addEventListener('click', () => {
+    const pressed = action.getAttribute('aria-pressed') === 'true';
+    action.setAttribute('aria-pressed', String(!pressed));
+    action.textContent = pressed ? '查看收货记录' : '已查看收货记录';
+  });
+  window.redlineExample = {
+    guides: enabled => enabled ? showGuides(plan.guides) : clearGuides(),
+    fault: name => { document.body.dataset.fault = name ?? ''; },
+    sample: () => measure(selectors, { route: 'receiving-demo', fault: document.body.dataset.fault }),
+  };
+  window.redlineExample.fault(params.get('fault'));
+  window.redlineExample.guides(params.get('guides') !== '0');
+</script>
+</html>

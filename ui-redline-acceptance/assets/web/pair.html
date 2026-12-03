@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>收货复核 · 同状态对照</title>
+<style>
+*{box-sizing:border-box}body{margin:16px;color:#203a30;background:#f3f4ef;font:15px/1.5 system-ui,sans-serif}main{display:flex;gap:20px;flex-wrap:wrap}figure{margin:0;max-width:100%}figcaption{margin:8px 0}iframe{display:block;border:0;outline:1px solid #bcc7c0;width:390px;max-width:100%;height:753px}
+</style>
+<main><figure><figcaption>正常预览</figcaption><iframe title="正常预览" src="nested.html?preview=normal"></iframe></figure>
+<figure><figcaption>带线验收</figcaption><iframe title="带线验收" src="nested.html"></iframe></figure></main>
+<script>
+const frames=[...document.querySelectorAll('iframe')];
+for(const frame of frames)frame.addEventListener('load',()=>{
+  const other=frames.find(item=>item!==frame);
+  frame.contentWindow.addEventListener('scroll',()=>{
+    const y=frame.contentWindow.scrollY;
+    if(other.contentWindow.scrollY!==y)other.contentWindow.scrollTo(0,y);
+  },{passive:true});
+});
+</script></html>

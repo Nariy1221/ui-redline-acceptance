@@ -1,0 +1,195 @@
+{
+  "version": 1,
+  "unit": "css-px",
+  "context": {
+    "width": 375,
+    "height": 667,
+    "route": "receiving-demo"
+  },
+  "guides": {
+    "x": [
+      16,
+      32,
+      343,
+      359
+    ],
+    "y": [
+      72,
+      88,
+      114,
+      130,
+      154,
+      162,
+      186,
+      210,
+      254,
+      270
+    ]
+  },
+  "checks": [
+    {
+      "id": "gutter",
+      "operands": [
+        "card.left"
+      ],
+      "expected": 16,
+      "tolerance": 0.75
+    },
+    {
+      "id": "rightGutter",
+      "operands": [
+        "viewport.width",
+        "card.right"
+      ],
+      "expected": 16,
+      "tolerance": 0.75
+    },
+    {
+      "id": "cardInset",
+      "operands": [
+        "heading.left",
+        "card.left"
+      ],
+      "expected": 16,
+      "tolerance": 0.75
+    },
+    {
+      "id": "titleRight",
+      "operands": [
+        "card.right",
+        "heading.right"
+      ],
+      "expected": 16,
+      "tolerance": 0.75
+    },
+    {
+      "id": "cardTop",
+      "operands": [
+        "card.top"
+      ],
+      "expected": 72,
+      "tolerance": 0.75
+    },
+    {
+      "id": "headingTop",
+      "operands": [
+        "heading.top",
+        "card.top"
+      ],
+      "expected": 16,
+      "tolerance": 0.75
+    },
+    {
+      "id": "titleSize",
+      "operands": [
+        "heading.fontSize"
+      ],
+      "expected": 18,
+      "tolerance": 0.75
+    },
+    {
+      "id": "firstRowGap",
+      "operands": [
+        "rowA.top",
+        "heading.bottom"
+      ],
+      "expected": 16,
+      "tolerance": 0.75
+    },
+    {
+      "id": "rowHeight",
+      "operands": [
+        "rowA.height"
+      ],
+      "expected": 24,
+      "tolerance": 0.75
+    },
+    {
+      "id": "rowGap",
+      "operands": [
+        "rowB.top",
+        "rowA.bottom"
+      ],
+      "expected": 8,
+      "tolerance": 0.75
+    },
+    {
+      "id": "labelColumn",
+      "operands": [
+        "labelB.left",
+        "labelA.left"
+      ],
+      "expected": 0,
+      "tolerance": 0.75
+    },
+    {
+      "id": "valueColumn",
+      "operands": [
+        "valueA.right",
+        "valueB.right"
+      ],
+      "expected": 0,
+      "tolerance": 0.75
+    },
+    {
+      "id": "sameRowY",
+      "operands": [
+        "valueA.top",
+        "labelA.top"
+      ],
+      "expected": 0,
+      "tolerance": 0.75
+    },
+    {
+      "id": "firstBaseline",
+      "operands": [
+        "baselineValueA.top",
+        "baselineLabelA.top"
+      ],
+      "expected": 0,
+      "tolerance": 0.75
+    },
+    {
+      "id": "labelSize",
+      "operands": [
+        "labelA.fontSize"
+      ],
+      "expected": 14,
+      "tolerance": 0.75
+    },
+    {
+      "id": "valueSize",
+      "operands": [
+        "valueA.fontSize"
+      ],
+      "expected": 14,
+      "tolerance": 0.75
+    },
+    {
+      "id": "valueLine",
+      "operands": [
+        "valueA.lineHeight"
+      ],
+      "expected": 24,
+      "tolerance": 0.75
+    },
+    {
+      "id": "actionGap",
+      "operands": [
+        "action.top",
+        "rowB.bottom"
+      ],
+      "expected": 24,
+      "tolerance": 0.75
+    },
+    {
+      "id": "cardBottom",
+      "operands": [
+        "card.bottom",
+        "action.bottom"
+      ],
+      "expected": 16,
+      "tolerance": 0.75
+    }
+  ]
+}

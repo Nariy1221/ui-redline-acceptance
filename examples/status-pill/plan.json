@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "unit": "css-px",
+  "context": {"route": "status-pill-example"},
+  "guides": {"x": [], "y": []},
+  "checks": [
+    {"id": "form", "operands": ["form.clipped"], "expected": 0, "tolerance": 0.5},
+    {"id": "table", "operands": ["table.clipped"], "expected": 0, "tolerance": 0.5},
+    {"id": "mobile", "operands": ["mobile.clipped"], "expected": 0, "tolerance": 0.5}
+  ]
+}
