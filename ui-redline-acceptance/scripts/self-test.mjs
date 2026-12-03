@@ -11,10 +11,16 @@ const context={width:390,route:'fixture'};
 const plan={version:1,unit:'css-px',context,guides:{x:[16],y:[24]},
   checks:[{id:'gap',operands:['body.top','label.bottom'],expected:8,tolerance:0.5}],coverage:{expected:ids}};
 const sample={version:1,unit:'css-px',context,nodes:{body:{top:28},label:{bottom:20}},coverage:{measured:ids,painted:ids}};
-async function run(p,s,exit){
+async function run(p,s,exit,scope,strict=false){
   const files=[join(dir,'plan.json'),join(dir,'sample.json')];
   await Promise.all([p,s].map((value,i)=>writeFile(files[i],JSON.stringify(value))));
-  const result=spawnSync(process.execPath,[fileURLToPath(new URL('./compare.mjs',import.meta.url)),...files],{encoding:'utf8'});
+  const flags = strict ? ['--require-scope'] : [];
+  if (scope) {
+    const path = join(dir,'scope.json');
+    await writeFile(path,JSON.stringify(scope));
+    flags.push('--scope',path);
+  }
+  const result=spawnSync(process.execPath,[fileURLToPath(new URL('./compare.mjs',import.meta.url)),...files,...flags],{encoding:'utf8'});
   assert.equal(result.status,exit,result.stderr);
   return JSON.parse(result.stdout);
 }
@@ -32,6 +38,23 @@ try {
   assert.equal(geometry.coverage.passed,true);
   assert.equal(geometry.geometryPassed,false);
   assert.equal((await run({...plan,coverage:undefined},sample,0)).coverage.passed,null);
+  const checked = await run(plan,sample,0);
+  assert.equal(checked.passed,null);
+  assert.equal(checked.scope.status,'unverified');
+  await run(plan,sample,1,undefined,true);
+  const scope = {label:'reply list',context,entries:[
+    {id:'reply-4',checks:['gap']},{id:'reply-5',checks:['secondGap']},
+  ]};
+  const second = {...plan.checks[0],id:'secondGap',operands:['second.top','label.bottom']};
+  const all = {...plan,checks:[...plan.checks,second]};
+  const both = {...sample,nodes:{...sample.nodes,second:{top:28}}};
+  assert.equal((await run(all,both,0,scope,true)).passed,true);
+  const omitted = await run(plan,both,1,scope,true);
+  assert.equal(omitted.geometryPassed,true);
+  assert.equal(omitted.passed,false);
+  assert.deepEqual(omitted.scope.issues,[{id:'reply-5',unplanned:['secondGap'],missing:[]}]);
+  assert.deepEqual((await run(all,sample,1,scope,true)).scope.issues,
+    [{id:'reply-5',unplanned:[],missing:['secondGap']}]);
   console.log('Pass: complete, missing, duplicate, wrong identity, geometry-only failure, legacy plan.');
 } finally { await rm(dir,{recursive:true,force:true}); }
 

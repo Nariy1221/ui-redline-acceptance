@@ -1,0 +1,11 @@
+{
+  "viewport": {"width": 1160, "height": 640},
+  "state": {"label": "两张表的默认状态"},
+  "before": {"url": "http://127.0.0.1:48725/examples/status-pill/?guides=0", "scope": "[data-mode=before] tbody"},
+  "after": {"url": "http://127.0.0.1:48725/examples/status-pill/?guides=0"},
+  "scope": "[data-mode=after] tbody",
+  "row": "tr[data-row]",
+  "key": "data-row",
+  "target": ".pill",
+  "boundary": "[data-column=status]"
+}

@@ -37,3 +37,5 @@ Agent 会沿用项目已有的间距和容差。没有明确尺寸时，它可�
 **安装入口供 Agent 执行。** 下载或克隆本仓库，将完整的 `ui-redline-acceptance/` 复制到目标项目的 `.agents/skills/ui-redline-acceptance/`。已有副本时先核对版本和本地改动。在目标项目根目录用 Node.js 18+ 运行 `node .agents/skills/ui-redline-acceptance/scripts/self-test.mjs`，再读取安装目录中的 `SKILL.md` 开始验收。只收到仓库地址时，安装后询问要验收的页面。[安装说明](INSTALL.md) · [完整验收流程](ui-redline-acceptance/SKILL.md)
 
 首次验自己的路由时，由 Agent 把设计要求绑定到真实页面节点，确定测量范围和独立查漏的入口。交付时应说明哪些布局检查通过、哪些区域已经核对覆盖，以及还有什么没测。
+
+Web 上的胶囊、按钮或图标被裁切时，可用[局部取证命令](ui-redline-acceptance/references/local-clipping.md)一次生成前后截图，列出最大溢出量、受影响行和漏测项。正式验收传入[独立范围清单](ui-redline-acceptance/references/contract.md#检查范围和交验结果)，将已选检查和整段范围的结论一起交付。

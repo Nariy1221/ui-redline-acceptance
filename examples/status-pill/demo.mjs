@@ -3,6 +3,7 @@ import { measure } from '../../ui-redline-acceptance/assets/web/runtime.mjs';
 const plan = await (await fetch('./plan.json')).json();
 const panels = [...document.querySelectorAll('.panel')];
 const toggle = document.querySelector('#show-guides');
+toggle.checked = new URLSearchParams(location.search).get('guides') !== '0';
 const template = document.querySelector('#table');
 
 for (const panel of panels) {
